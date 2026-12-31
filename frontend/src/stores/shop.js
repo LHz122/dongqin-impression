@@ -1,5 +1,4 @@
 import { ref, reactive, computed } from 'vue'
-export const classic=new URLSearchParams(location.search).get('classic')==='1'
 
 export const state=reactive({user:{},products:[],cart:[],favorites:[]})
 export const money=n=>'¥'+(n/100).toFixed(n%100?2:0)

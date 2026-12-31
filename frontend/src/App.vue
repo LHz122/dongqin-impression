@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted,ref,watch } from 'vue'
 import { Search, ShoppingCart, UserRound, ChevronDown, X, Settings, LogOut } from 'lucide-vue-next'
-import { classic,page,labels,query,count,state,toast,modal,login,refresh,navigate,route,isAdmin,mutate,reloadKey } from './stores/shop.js'
+import { page,labels,query,count,state,toast,modal,login,refresh,navigate,route,isAdmin,mutate,reloadKey } from './stores/shop.js'
 import Storefront from './views/Storefront.vue'
 import Checkout from './components/Checkout.vue'
 import Account from './components/Account.vue'
@@ -63,7 +63,7 @@ function logout(){
       <Orders v-else :key="reloadKey" :manage="page==='manage'"/>
     </template>
   </main>
-  <footer class="wrap"><span>东秦印象 &nbsp; / &nbsp; 东北大学秦皇岛分校</span><a :href="classic?'/#/home':'/?classic=1#/home'">{{classic?'体验动态首页':'切换经典版'}}</a><span>课程设计演示 · 商品与支付均为模拟</span></footer>
+  <footer class="wrap"><span>东秦印象 &nbsp; / &nbsp; 东北大学秦皇岛分校</span><span>课程设计演示 · 商品与支付均为模拟</span></footer>
   <dialog ref="dialog" :class="modal" @cancel.prevent="modal=''" @click.self="modal=''">
     <div class="inside">
       <button class="close circle" aria-label="关闭" @click="modal=''"><X :size="20"/></button>

@@ -10,10 +10,7 @@ import imageio_ffmpeg, moderngl as gl
 
 ctx=gl.create_standalone_context()
 mobile='--mobile' in sys.argv
-W,H=(960,540) if mobile else (1920,540)
-coast='--coast' in sys.argv
-portrait=mobile and coast
-if coast: W,H=(900,1020) if mobile else (1560,540)
+W,H=(900,1020) if mobile else (1560,540)
 fbo=ctx.simple_framebuffer((W,H),components=3,samples=4)
 out=ctx.simple_framebuffer((W,H),components=3)
 fbo.use()
@@ -56,16 +53,16 @@ wrap=artwork()
 def titles(shot):
     lines=[
       ('NEUQ    /    OCEAN SERIES','听海随行保温杯','把东秦的海，带在身边。'),
-      ('01    /    OCEAN BLUE','环绕海浪纹' if portrait else '海浪，绕杯一周','雾白杯身  ·  山海蓝印花'),
+      ('01    /    OCEAN BLUE','环绕海浪纹' if mobile else '海浪，绕杯一周','雾白杯身  ·  山海蓝印花'),
       ('02    /    DETAIL','旋开一抹深蓝','深蓝旋盖  ·  不锈钢内胆'),
       ('NEUQ    /    480 mL','听海随行保温杯','东秦印象    生活系列')
     ][shot]
     img=Image.new('RGBA',(W,H))
     d=ImageDraw.Draw(img)
-    x=65 if mobile else (117 if coast else 145)
-    d.text((x,104 if portrait else 125),lines[0],font=font(24 if portrait else 17 if mobile else 20,'arialbd.ttf'),anchor='lm',fill='white')
-    d.text((x-4,203 if portrait else 211),lines[1],font=font(64 if portrait else 57 if mobile else 72 if coast else 80),anchor='lm',fill='white')
-    d.text((x,294 if portrait else 299),lines[2],font=font(30 if portrait else 26 if mobile else 32,'msyh.ttc'),anchor='lm',fill='white')
+    x=65 if mobile else 117
+    d.text((x,104 if mobile else 125),lines[0],font=font(24 if mobile else 20,'arialbd.ttf'),anchor='lm',fill='white')
+    d.text((x-4,203 if mobile else 211),lines[1],font=font(64 if mobile else 72),anchor='lm',fill='white')
+    d.text((x,294 if mobile else 299),lines[2],font=font(30 if mobile else 32,'msyh.ttc'),anchor='lm',fill='white')
     return texture(img)
 cards=[titles(i) for i in range(4)]
 vs='''#version 330
@@ -210,12 +207,11 @@ def frame(t):
         scale,turn,tilt,pitch,focus=.68+.075*k,.4-.75*k,-.28+.33*k,-.12+.60*k,2.2+.32*offset
     if shot==3:
         scale,turn,tilt,pitch,focus=.265-.012*k,2.8*(1-ease(u*1.76)),.25*(1-ease(u*1.6)),-.09,0
-    center=.748 if mobile else .696
-    if mobile and shot!=3:scale*=.66
-    if portrait:
+    center=.696
+    if mobile:
         center=.81 if shot<3 else .77
         if shot!=3:
-            scale*=.56
+            scale*=.66*.56
             tilt*=.58
         else:scale*=.97
     fbo.clear()
@@ -239,8 +235,7 @@ if '--preview' in sys.argv:
     for i,t in enumerate([1.36,3.29,5.6,9.28,14.]):
         Image.frombytes('RGB',(W,H),frame(t)).save(here/f'frame{i}.jpg',quality=92)
 else:
-    dest=here.parents[1]/'frontend'/'public'/('tide-mobile.mp4' if mobile else 'tide.mp4')
-    if coast:dest=dest.with_name('coast-mobile.mp4' if mobile else 'coast.mp4')
+    dest=here.parents[1]/'frontend'/'public'/('coast-mobile.mp4' if mobile else 'coast.mp4')
     wav=next(here.glob('music-15s-*.wav'))
     ff=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-video_size',f'{W}x{H}','-framerate','30','-i','-', '-i',str(wav),'-c:v','libx264','-crf','16','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',str(dest)],stdin=subprocess.PIPE)
     for i in range(450):

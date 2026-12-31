@@ -51,20 +51,11 @@ nav .active:after{content:"";position:absolute;left:50%;bottom:12px;transform:tr
 .dropdown button{padding:10px;width:100%}
 .dropdown svg{width:17px}
 main{min-height:70vh}
-.hero{margin-top:24px;border-radius:20px;position:relative;overflow:hidden;aspect-ratio:3.55;background:#eef5fc url('/campus.png') center 46%/cover no-repeat;isolation:isolate;display:flex;align-items:center}
-.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(95deg,#fffaf2ad 0%,#fffaf277 18%,transparent 45%);z-index:-1}
-.copy{margin-left:7%;padding-bottom:1.6%;color:#0c355e}
-h1{display:flex;align-items:center;gap:.12em;font:400 clamp(56px,6.4vw,94px)/1.2 "Ma Shan Zheng",KaiTi,serif;letter-spacing:.04em;margin-left:-.05em}
-.copy h1 span{writing-mode:vertical-rl;background:#b43926;color:white;font-size:.205em;border-radius:4px;letter-spacing:2px;padding:5px 3px 3px;box-shadow:inset 0 0 0 2px #b43926,inset 0 0 0 3px #ffe2ca;line-height:1.22;transform:rotate(4deg);align-self:center}
-.copy p{font-size:clamp(14px,1.26vw,19px);color:#224868;letter-spacing:.13em;margin:8px 0 clamp(18px,2.2vw,36px);font-weight:500}
 .primary,.secondary{border-radius:10px;padding:11px 21px;font-size:15px;gap:10px;font-weight:500;white-space:nowrap}
 .primary,.tabs .chosen{background:var(--navy);color:#fff}
 .primary:not(:disabled):hover,.tabs .chosen:hover{background:#1a5688;color:white}
 .secondary{background:var(--sky);color:var(--navy)}
-.copy .primary{border-radius:30px;padding:12px 25px;gap:18px;letter-spacing:1px}
-.copy .primary:hover{transform:translateY(-2px)}
 .section-head{gap:clamp(28px,3.4vw,58px);margin:38px 0 23px}
-.section-head h2 svg{color:#4487b1;stroke-width:2;width:27px;height:27px}
 .tabs{gap:6px;white-space:nowrap}
 .tabs button{padding:8px 16px;color:#5c6e80;border-radius:30px;font-size:14px;gap:7px}
 .tabs button:not(.chosen):hover{background:#f3f7fa}
@@ -137,7 +128,6 @@ dialog h2{font-size:23px}
 .samples{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
 .samples button{border-radius:5px;overflow:hidden}
 .samples .selected{outline:3px solid #2571af}
-.copy br{display:none}
 .photo.custom{object-fit:cover;background-image:none}
 .upload .photo{width:64px;border-radius:10px}
 .upload input[type=file]{padding:4px;border:none}
@@ -149,7 +139,6 @@ dialog h2{font-size:23px}
  .brand div{font-size:25px}
  .brand small{font-size:8px}
  .tabs button{padding:8px 12px}
- .hero{aspect-ratio:3.25}
  .section-head{gap:22px}
  .grid{gap:24px 16px}
 }
@@ -158,18 +147,14 @@ dialog h2{font-size:23px}
  nav{order:5;width:100%;height:52px;justify-content:center;gap:6vw}
  nav .active:after{bottom:3px}
  .search{width:30vw}
- .hero{margin-top:16px}
  .section-head{flex-wrap:wrap;margin:26px 0 18px;gap:15px}
  .section-head .tabs{order:3;width:100%}
  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .section-head h2{font-size:23px}
- .copy .primary{padding:9px 18px;font-size:14px}
  .row{grid-template-columns:56px 2fr 1fr 1fr;gap:10px}
  .row .photo{width:52px}
 }
 @media(max-width:720px){
- .copy br{display:block}
- .copy p span{display:none}
  .wrap{width:92%}
  .bar{gap:0 14px}
  .brand{gap:5px}
@@ -182,18 +167,11 @@ dialog h2{font-size:23px}
  .search{height:34px;flex:1;min-width:0;padding:0 9px;gap:5px}
  .search input[type=search]{font-size:12px}
  nav{font-size:14px;justify-content:space-around;gap:0}
- .hero{aspect-ratio:1.85;border-radius:14px;background-size:cover;background-position:60% center}
- .hero:before{background:linear-gradient(90deg,#fffaf2ed,#fffaf2b0 32%,transparent 72%)}
- .copy{margin-left:5%}
- h1{font-size:8vw}
- .copy p{font-size:clamp(12px,2.6vw,15px);letter-spacing:.04em;max-width:13em;margin:5px 0 15px;text-wrap:balance}
- .copy .primary{gap:7px;font-size:12px;padding:8px 13px}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
  .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;gap:2px}
  .tabs button{padding:7px 10px;font-size:13px;gap:4px}
  .tabs svg{display:none}
  .section-head h2{font-size:21px;gap:8px}
- .section-head h2 svg{width:22px}
  .card-info{padding:9px 0 0}
  .card .name{font-size:14px}
  .card .price{font-size:18px}
@@ -222,8 +200,6 @@ dialog h2{font-size:23px}
  .entry .price{font-size:15px}
  .step button{width:24px}
  .entry .line{gap:5px}
- .hero{aspect-ratio:1.72}
- .copy p{white-space:nowrap}
 }
 @media(max-width:365px){
  .filters{justify-content:space-between}
@@ -233,8 +209,6 @@ dialog h2{font-size:23px}
  .brand small{display:none}
  .search input[type=search]::placeholder{color:transparent}
  .search:focus-within{position:absolute;left:4%;width:92%;z-index:3}
- .hero{aspect-ratio:1.63}
- .copy p{margin-bottom:8px}
  .metrics div{font-size:12px;padding:12px}
  .actions button{font-size:13px}
  .entry .line{flex-wrap:wrap}

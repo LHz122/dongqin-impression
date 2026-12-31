@@ -4,9 +4,8 @@ import './styles/style.css'
 import './styles/coast.css'
 import App from './App.vue'
 import Photo from './components/Photo.vue'
-import { notify,classic } from './stores/shop.js'
+import { notify } from './stores/shop.js'
 
-document.body.classList.toggle('coastal',!classic)
 const app = createApp(App)
 app.component('Photo', Photo)
 app.config.errorHandler = e => {

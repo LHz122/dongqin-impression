@@ -1,8 +1,7 @@
 <script setup>
 import { computed,defineAsyncComponent } from 'vue'
-import { ArrowUpRight, Heart, ShoppingCart, ChevronRight, Waves, LayoutGrid, Shirt, Coffee, NotebookPen, Gift, SearchX } from 'lucide-vue-next'
-import HomeBanner from '../components/banner/HomeBanner.vue'
-import { classic,state,page,labels,query,filter,sort,navigate,money,show,liked,heart,add } from '../stores/shop.js'
+import { ArrowUpRight, Heart, ShoppingCart, ChevronRight, LayoutGrid, Shirt, Coffee, NotebookPen, Gift, SearchX } from 'lucide-vue-next'
+import { state,page,labels,query,filter,sort,navigate,money,show,liked,heart,add } from '../stores/shop.js'
 import { categories } from '#shared'
 const InteractiveCover=defineAsyncComponent(()=>import('../components/banner/InteractiveCover.vue'))
 const icons=[LayoutGrid,Shirt,Coffee,NotebookPen,Gift]
@@ -22,13 +21,10 @@ const list=computed(()=>{
 })
 </script>
 <template>
-  <template v-if="page==='home'">
-    <HomeBanner v-if="classic"/>
-    <div v-else class="coast-reserve"><InteractiveCover/></div>
-  </template>
+  <div v-if="page==='home'" class="coast-reserve"><InteractiveCover/></div>
   <section class="shelf">
   <div class="section-head">
-    <h2>{{page==='home'?(classic?'精选文创':'校园好物'):query?'搜索结果':labels[page]}}<Waves v-if="classic && page==='home'"/></h2>
+    <h2>{{page==='home'?'校园好物':query?'搜索结果':labels[page]}}</h2>
     <div class="tabs filters">
       <button v-for="(category,i) in ['全部',...categories]" :class="{chosen:filter===category}" @click="filter=category">
         <component :is="icons[i]" :size="16"/>{{category}}

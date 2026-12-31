@@ -1,4 +1,4 @@
-/* Dynamic storefront. The previous storefront remains available at ?classic=1. */
+/* 动态商城布局与交互动效 */
 .coastal{--navy:#112f53;--ink:#112f53;--muted:#54697e}
 .coastal header{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);z-index:5;border:0;box-shadow:0 1px 0 #112f5308}
 .coastal .wrap{width:min(89%,1480px)}
