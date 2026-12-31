@@ -1,0 +1,18 @@
+# Only send the application and its build inputs to Docker.
+**
+!package.json
+!package-lock.json
+!vite.config.js
+!index.html
+!shared.js
+!src/
+!src/**
+!public/
+!public/**
+!server/
+!server/**
+
+**/node_modules
+**/.env*
+**/*.db*
+**/*.log

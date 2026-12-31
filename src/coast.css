@@ -1,0 +1,91 @@
+/* Dynamic storefront. The previous storefront remains available at ?classic=1. */
+.coastal{--navy:#112f53;--ink:#112f53;--muted:#54697e}
+.coastal header{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);z-index:5;border:0;box-shadow:0 1px 0 #112f5308}
+.coastal .wrap{width:min(89%,1480px)}
+.coastal .bar{height:80px}
+.coastal nav .active:after{bottom:13px;width:18px;border-radius:3px;height:2px}
+.coastal nav a:not(.active):after{content:"";position:absolute;bottom:13px;left:50%;width:0;height:2px;background:var(--navy);transition:all .22s}
+.coastal nav a:hover:after{width:18px;left:calc(50% - 9px)}
+.coastal .brand img{width:47px}
+.coastal .search{background:#f1f6fb;transition:box-shadow .25s}
+.coastal .search:focus-within{box-shadow:0 0 0 3px #81b8e644}
+.coastal .basket b{background:#173e77}
+.coastal .basket:hover{transform:translateY(-2px)}
+.coastal main.store-home{width:100%}
+.coast-cover{overflow:clip;max-width:1850px;margin-inline:auto}
+.coast-reserve{min-height:clamp(306px,34.5vw,639px);background:#c8e1f4;overflow-anchor:none}
+.coast-reserve:has(.coast-cover){min-height:0}
+.coast-cover video:fullscreen{object-fit:contain!important;object-position:center!important}
+.coastal .store-home{overflow-anchor:none}
+.coast-cover h1{gap:0}
+.coast-cover button:hover{color:inherit}
+.coastal .shelf{margin:0 auto;max-width:1480px}
+.coastal .store-home .shelf{width:89%}
+.coastal .shelf h2{font:400 clamp(32px,3.2vw,44px)/1.2 'Ma Shan Zheng',KaiTi,serif;letter-spacing:.02em}
+.coastal .section-head{margin-block:42px 25px;gap:clamp(14px,3.2vw,50px)}
+.coastal .filters{gap:4px}
+.coastal .filters button{font-size:15px;transition:background .22s,color .22s,transform .22s}
+.coastal .filters button:active{transform:scale(.93)}
+.coastal .all{font-size:15px;font-weight:500;color:var(--ink);gap:10px}
+.coastal .all svg{transition:transform .25s}
+.coastal .all:hover svg{transform:translateX(4px)}
+.coastal .grid{row-gap:36px}
+.coastal .card{transition:transform .34s cubic-bezier(.2,.7,.25,1)}
+.coastal .visual{border-radius:16px;isolation:isolate}
+.coastal .visual .photo{transition:transform .65s cubic-bezier(.2,.7,.25,1)}
+.coastal .visual:hover .photo{transform:scale(1.07)}
+.coastal .card-info{padding:14px 1px 0}
+.coastal .card .line{margin-top:1px}
+.coastal .card .price{font-size:19px;font-weight:600;color:#174a80}
+.coastal .like{box-shadow:0 4px 22px #1d3b5b12}
+.coastal .like:hover{transform:scale(1.08)}
+.coastal .like[aria-pressed=true] svg{animation:heart-beat .42s ease both}
+.coastal .buy{border-radius:30px;transition:background .24s,color .24s,transform .24s}
+.coastal .buy:hover{transform:translateY(-3px)}
+.coastal .buy:active{transform:scale(.88)}
+.coastal .pop-enter-active,.coastal .pop-leave-active{transition:opacity .22s,transform .25s}
+.coastal .pop-enter-from,.coastal .pop-leave-to{opacity:0;transform:translateY(14px) scale(.97)}
+.coastal .pop-leave-active{position:absolute;visibility:hidden}
+.coastal .pop-move{transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.coastal .toast{animation:appear-note .28s ease-out}
+.coastal dialog[open]{animation:open-detail .32s cubic-bezier(.18,.82,.2,1)}
+.coastal .section-head,.coastal .table,.coastal .order{animation:appear .36s ease-out}
+.coastal .basket b{animation:heart-beat .45s ease}
+@media (prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  .coastal .visual{animation:card-appear linear both;animation-timeline:view();animation-range:entry 0% entry 27%}
+ }
+}
+@keyframes card-appear{from{opacity:.2;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heart-beat{0%,100%{transform:scale(1)}42%{transform:scale(1.34)}}
+@keyframes open-detail{from{opacity:.4;transform:translateY(14px) scale(.97)}}
+@keyframes appear-note{from{opacity:0;transform:translate(-50%,-10px)}}
+@media(max-width:1150px){
+ .coastal .wrap,.coastal .store-home .shelf{width:93%}
+ .coastal .bar{gap:16px}
+ .coastal .filters button{padding-inline:10px;font-size:14px}
+}
+@media(max-width:985px){
+ .coastal .bar{height:auto;gap:0 18px}
+ .coastal nav a:after,.coastal nav .active:after{bottom:4px}
+ .coastal .section-head{gap:18px;margin-block:28px 18px}
+}
+@media(max-width:720px){
+ .coast-reserve{min-height:clamp(425px,112vw,700px)}
+ .coastal .bar{gap:0 12px}
+ .coastal .brand img{width:34px}
+ .coastal .wrap,.coastal .store-home .shelf{width:91%}
+ .coastal .section-head{gap:13px;margin-block:24px 15px}
+ .coastal .shelf h2{font-size:29px}
+ .coastal .all{font-size:13px;gap:5px}
+ .coastal .filters{gap:2px;justify-content:space-between}
+ .coastal .filters button{padding:7px 1.6vw;font-size:clamp(12px,3.3vw,14px)}
+ .coastal .grid{row-gap:20px}
+ .coastal .card-info{padding-top:9px}
+ .coastal .card .price{font-size:16px}
+ .coastal .visual{border-radius:12px}
+ .coastal .search:focus-within{position:absolute;top:14px;left:4.5%;width:91%;z-index:3}
+}
+@media(prefers-reduced-motion:reduce){
+ .coastal *,.coastal *::before,.coastal *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
