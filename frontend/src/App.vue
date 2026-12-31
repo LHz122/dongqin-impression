@@ -1,12 +1,12 @@
 <script setup>
 import { onMounted,ref,watch } from 'vue'
 import { Search, ShoppingCart, UserRound, ChevronDown, X, Settings, LogOut } from 'lucide-vue-next'
-import { classic,page,labels,query,count,state,toast,modal,login,refresh,navigate,route,isAdmin,mutate,reloadKey } from './shop.js'
-import Storefront from './Storefront.vue'
-import Checkout from './Checkout.vue'
-import Account from './Account.vue'
-import Orders from './Orders.vue'
-import Inventory from './Inventory.vue'
+import { classic,page,labels,query,count,state,toast,modal,login,refresh,navigate,route,isAdmin,mutate,reloadKey } from './stores/shop.js'
+import Storefront from './views/Storefront.vue'
+import Checkout from './components/Checkout.vue'
+import Account from './components/Account.vue'
+import Orders from './views/Orders.vue'
+import Inventory from './views/Inventory.vue'
 const ready=ref(false),term=ref(''),manageTab=ref('订单管理'),menu=ref(false),dialog=ref()
 watch(query,q=>term.value=q)
 watch(reloadKey,()=>{term.value=query.value; menu.value=false; manageTab.value='订单管理'})

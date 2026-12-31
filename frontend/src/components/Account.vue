@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { mutate,authenticated,busy } from './shop.js'
+import { mutate,authenticated,busy } from '../stores/shop.js'
 import { GraduationCap,Store } from 'lucide-vue-next'
 const name=ref(''),password=ref(''),register=ref(false)
 function submit(){

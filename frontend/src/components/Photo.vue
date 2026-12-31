@@ -1,5 +1,5 @@
 <script setup>
-import { uploadStart } from '../shared.js'
+import { uploadStart } from '#shared'
 import { computed } from 'vue'
 const props=defineProps(['item'])
 const tile=computed(()=>props.item.image<0?-props.item.image-1:props.item.image)

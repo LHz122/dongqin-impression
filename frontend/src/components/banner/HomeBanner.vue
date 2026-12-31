@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { ArrowRight, Pause, Play, Volume2, VolumeX, Maximize2 } from 'lucide-vue-next'
-import { state, navigate, sort, show, modal } from './shop.js'
+import { state, navigate, sort, show, modal } from '../../stores/shop.js'
 
 const slides=['东秦印象','听海随行保温杯宣传片','山海上新']
 const slide=ref(0),video=ref(),banner=ref()

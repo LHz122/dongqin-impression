@@ -22,7 +22,7 @@ if not errorlevel 1 (
   exit /b 0
 )
 echo Starting Dongqin Impression. Leave this window open. Press Ctrl+C to stop.
-node server/index.js --open
+node backend/index.js --open
 if not errorlevel 1 exit /b 0
 :failed
 echo Startup failed. Check the message above.

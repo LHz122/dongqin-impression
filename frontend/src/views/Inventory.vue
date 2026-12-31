@@ -1,8 +1,8 @@
 <script setup>
 import { ref,computed,onMounted } from 'vue'
 import { Plus, RefreshCw } from 'lucide-vue-next'
-import { categories,catalog,sampleId } from '../shared.js'
-import { state,refresh,modal,money,busy,mutate,notify } from './shop.js'
+import { categories,catalog,sampleId } from '#shared'
+import { state,refresh,modal,money,busy,mutate,notify } from '../stores/shop.js'
 const term=ref(''),draft=ref({})
 const rows=computed(()=>state.products.filter(p=>(p.title+p.category).toLowerCase().includes(term.value.toLowerCase())))
 onMounted(refresh)

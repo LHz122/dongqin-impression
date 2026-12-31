@@ -1,10 +1,10 @@
 <script setup>
 import { computed,defineAsyncComponent } from 'vue'
 import { ArrowUpRight, Heart, ShoppingCart, ChevronRight, Waves, LayoutGrid, Shirt, Coffee, NotebookPen, Gift, SearchX } from 'lucide-vue-next'
-import HomeBanner from './HomeBanner.vue'
-import { classic,state,page,labels,query,filter,sort,navigate,money,show,liked,heart,add } from './shop.js'
-import { categories } from '../shared.js'
-const InteractiveCover=defineAsyncComponent(()=>import('./InteractiveCover.vue'))
+import HomeBanner from '../components/banner/HomeBanner.vue'
+import { classic,state,page,labels,query,filter,sort,navigate,money,show,liked,heart,add } from '../stores/shop.js'
+import { categories } from '#shared'
+const InteractiveCover=defineAsyncComponent(()=>import('../components/banner/InteractiveCover.vue'))
 const icons=[LayoutGrid,Shirt,Coffee,NotebookPen,Gift]
 const list=computed(()=>{
   let items=state.products.filter(p=> (page.value==='favorites'?liked(p):p.active)

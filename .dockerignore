@@ -2,17 +2,16 @@
 **
 !package.json
 !package-lock.json
-!vite.config.js
-!index.html
-!shared.js
-!src/
-!src/**
-!public/
-!public/**
-!server/
-!server/**
+!frontend/
+!frontend/**
+!backend/
+!backend/**
+!shared/
+!shared/**
 
 **/node_modules
+**/dist
+**/data
 **/.env*
 **/*.db*
 **/*.log

@@ -1,7 +1,7 @@
 import express from 'express'
 import { randomBytes, randomInt } from 'node:crypto'
-import { database, hash, verify } from './database.js'
-import { categories, catalog, paymentWindow, uploadStart } from '../shared.js'
+import { database, hash, verify } from './db/database.js'
+import { categories, catalog, paymentWindow, uploadStart } from '#shared'
 
 function check(ok, message, status = 400) {
   if (!ok) throw Object.assign(new Error(message),{status})

@@ -2,9 +2,10 @@ node_modules/
 dist/
 data/
 release/
-studio/packages/
-studio/*.dat
-studio/*.wav
-studio/*.jpg
+tools/studio/packages/
+tools/studio/*.dat
+tools/studio/*.wav
+tools/studio/*.jpg
+__pycache__/
 *.log
 .env

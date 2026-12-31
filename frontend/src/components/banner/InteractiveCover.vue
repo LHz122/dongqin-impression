@@ -3,7 +3,7 @@ import {createElement} from 'react'
 import {createRoot} from 'react-dom/client'
 import {onMounted,onBeforeUnmount,ref,watch,computed} from 'vue'
 import Coast from './Coast.tsx'
-import {state,modal,navigate,show,sort} from './shop.js'
+import {state,modal,navigate,show,sort} from '../../stores/shop.js'
 const surface=ref()
 let root
 const items=computed(()=>state.products.filter(p=>p.active))

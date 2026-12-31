@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { catalog, categories, sampleId, uploadStart } from '../shared.js'
+import { catalog, categories, sampleId, uploadStart } from '#shared'
 
 export function hash(password, salt = randomBytes(16).toString('hex')) {
   return salt + '.' + scryptSync(password, salt, 64).toString('hex')

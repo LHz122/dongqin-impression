@@ -239,7 +239,7 @@ if '--preview' in sys.argv:
     for i,t in enumerate([1.36,3.29,5.6,9.28,14.]):
         Image.frombytes('RGB',(W,H),frame(t)).save(here/f'frame{i}.jpg',quality=92)
 else:
-    dest=here.parent/'public'/('tide-mobile.mp4' if mobile else 'tide.mp4')
+    dest=here.parents[1]/'frontend'/'public'/('tide-mobile.mp4' if mobile else 'tide.mp4')
     if coast:dest=dest.with_name('coast-mobile.mp4' if mobile else 'coast.mp4')
     wav=next(here.glob('music-15s-*.wav'))
     ff=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-video_size',f'{W}x{H}','-framerate','30','-i','-', '-i',str(wav),'-c:v','libx264','-crf','16','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',str(dest)],stdin=subprocess.PIPE)

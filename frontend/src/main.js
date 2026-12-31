@@ -1,10 +1,10 @@
 import { createApp } from 'vue'
 import '@fontsource/ma-shan-zheng/index.css'
-import './style.css'
-import './coast.css'
+import './styles/style.css'
+import './styles/coast.css'
 import App from './App.vue'
-import Photo from './Photo.vue'
-import { notify,classic } from './shop.js'
+import Photo from './components/Photo.vue'
+import { notify,classic } from './stores/shop.js'
 
 document.body.classList.toggle('coastal',!classic)
 const app = createApp(App)

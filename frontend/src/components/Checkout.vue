@@ -5,9 +5,9 @@ const lines=ref([]),fromCart=ref(false)
 <script setup>
 import { computed } from 'vue'
 import { MapPin, Trash2, ShoppingBag, Heart, CreditCard, ShoppingCart } from 'lucide-vue-next'
-import { state,cart,modal,login,mutate,money,total,count,quantity,current as p,add,liked,heart,busy,navigate } from './shop.js'
-import { pickup } from '../shared.js'
-import { pending,pay,confirmPayment } from './payment.js'
+import { state,cart,modal,login,mutate,money,total,count,quantity,current as p,add,liked,heart,busy,navigate } from '../stores/shop.js'
+import { pickup } from '#shared'
+import { pending,pay,confirmPayment } from '../stores/payment.js'
 import Step from './Step.vue'
 const contact=ref(''),phone=ref(''),note=ref('')
 const token=crypto.randomUUID()

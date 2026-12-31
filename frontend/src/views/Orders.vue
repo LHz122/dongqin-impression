@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { PackageOpen, RefreshCw } from 'lucide-vue-next'
-import { statuses,pickup,paymentWindow } from '../shared.js'
-import { money,stamp,modal,api,mutate,busy,notify,navigate } from './shop.js'
-import { pay } from './payment.js'
+import { statuses,pickup,paymentWindow } from '#shared'
+import { money,stamp,modal,api,mutate,busy,notify,navigate } from '../stores/shop.js'
+import { pay } from '../stores/payment.js'
 const props=defineProps({manage:Boolean})
 const orders=ref([]),status=ref('全部'),find=ref(''),focus=ref({}),code=ref('')
 const list=computed(()=> orders.value.filter(o=>(status.value==='全部'||o.status===status.value)
