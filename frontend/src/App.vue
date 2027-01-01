@@ -1,76 +1,322 @@
 <script setup>
-import { onMounted,ref,watch } from 'vue'
-import { Search, ShoppingCart, UserRound, ChevronDown, X, Settings, LogOut } from 'lucide-vue-next'
-import { page,labels,query,count,state,toast,modal,login,refresh,navigate,route,isAdmin,mutate,reloadKey } from './stores/shop.js'
+import { onMounted, onUnmounted, ref, watch, computed, nextTick } from 'vue'
+import { Search, X, Settings, LogOut, Menu, ChevronDown } from 'lucide-vue-next'
+import {
+  page,
+  labels,
+  query,
+  count,
+  state,
+  toast,
+  cartPulse,
+  runToastAction,
+  dismissToast,
+  modal,
+  login,
+  refresh,
+  navigate,
+  route,
+  isAdmin,
+  mutate,
+  reloadKey
+} from './stores/shop.js'
+import { categories, pickup } from '#shared'
 import Storefront from './views/Storefront.vue'
+import ProductDetail from './views/ProductDetail.vue'
 import Checkout from './components/Checkout.vue'
 import Account from './components/Account.vue'
 import Orders from './views/Orders.vue'
 import Inventory from './views/Inventory.vue'
-const ready=ref(false),term=ref(''),manageTab=ref('订单管理'),menu=ref(false),dialog=ref()
-watch(query,q=>term.value=q)
-watch(reloadKey,()=>{term.value=query.value; menu.value=false; manageTab.value='订单管理'})
-watch(modal,v=>{
-  if(v) {dialog.value.showModal(); dialog.value.scrollTop=0}
-  else dialog.value.close()
-  document.body.style.overflow=v?'hidden':''
-  menu.value=false
-},{flush:'post'})
-onMounted(async()=>{
-  await refresh()
-  ready.value=true
-  route()
-  window.addEventListener('popstate',route)
+
+const ready = ref(false)
+const term = ref('')
+const footerTerm = ref('')
+const manageTab = ref('订单管理')
+const menu = ref(false)
+const searchOpen = ref(false)
+const mobileNav = ref(false)
+const scrolled = ref(false)
+const dialog = ref()
+const searchInput = ref()
+
+const overHero = computed(
+  () => page.value === 'home' && !scrolled.value && !searchOpen.value && !mobileNav.value
+)
+
+watch(query, q => (term.value = q))
+watch(reloadKey, () => {
+  term.value = query.value
+  menu.value = false
+  mobileNav.value = false
+  searchOpen.value = false
+  manageTab.value = '订单管理'
 })
-function logout(){
-  mutate('auth',{action:'logout'},()=>navigate('home'))
+watch(
+  modal,
+  v => {
+    if (!dialog.value) return
+    if (v) {
+      if (!dialog.value.open) dialog.value.showModal()
+      dialog.value.scrollTop = 0
+    } else if (dialog.value.open) {
+      dialog.value.close()
+    }
+    document.body.style.overflow = v ? 'hidden' : ''
+    menu.value = false
+    mobileNav.value = false
+  },
+  { flush: 'post' }
+)
+
+function onScroll() {
+  scrolled.value = window.scrollY > 12
+}
+
+onMounted(async () => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+  await refresh()
+  ready.value = true
+  route()
+  window.addEventListener('popstate', route)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('popstate', route)
+})
+
+async function toggleSearch() {
+  searchOpen.value = !searchOpen.value
+  mobileNav.value = false
+  menu.value = false
+  if (searchOpen.value) {
+    await nextTick()
+    searchInput.value?.focus()
+  }
+}
+
+function submitSearch(value) {
+  const kw = value.trim()
+  searchOpen.value = false
+  navigate('catalog', kw)
+}
+
+function logout() {
+  mutate('auth', { action: 'logout' }, () => navigate('home'))
 }
 </script>
+
 <template>
-  <header @click="menu=false">
-    <div class="wrap bar">
-      <a class="brand" href="#/home" @click.prevent="navigate('home')">
-        <img src="/neu.png" alt="东北大学校徽"><div>东秦印象<small>DONGQIN IMPRESSION</small></div>
+  <header class="site-header" :class="{ 'over-hero': overHero }" @click="menu = false">
+    <div class="bar">
+      <a class="brand-mark" href="#/home" @click.prevent="navigate('home')">
+        <img src="/neu.png" alt="东北大学校徽" />
+        <span class="brand-wordmark">DONGQIN</span>
+        <span class="brand-sub">东秦印象</span>
       </a>
-      <nav>
-        <template v-for="(label,key) in labels" :key="key">
-          <a v-if="key!=='manage'||isAdmin" :class="{active:page===key}" :href="'#/'+key" @click.prevent="navigate(key)">{{label}}</a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <template v-for="(label, key) in labels" :key="key">
+          <a
+            v-if="key !== 'manage' || isAdmin"
+            :class="{ active: page === key || (key === 'catalog' && page === 'product') }"
+            :href="'#/' + key"
+            @click.prevent="navigate(key)"
+          >
+            {{ label }}
+          </a>
         </template>
       </nav>
-      <form class="search" @submit.prevent="navigate('catalog',term.trim())">
-        <button aria-label="搜索"><Search :size="18"/></button>
-        <input type="search" v-model="term" aria-label="搜索文创商品" placeholder="搜索文创商品" maxlength="50">
+
+      <div class="header-tools">
+        <button class="header-action" aria-label="搜索商品" @click.stop="toggleSearch">
+          <Search :size="17" />
+        </button>
+
+        <div class="account-wrap">
+          <button
+            class="header-action"
+            :aria-label="state.user.name || '登录'"
+            @click.stop="state.user.name ? (menu = !menu) : login()"
+          >
+            <span class="account-name">{{ state.user.name || '登录' }}</span>
+            <ChevronDown v-if="state.user.name" :size="14" />
+          </button>
+          <div v-if="menu" class="dropdown" @click.stop>
+            <button v-if="isAdmin" @click="navigate('manage')">
+              <Settings :size="16" />管理后台
+            </button>
+            <button @click="navigate('orders')">我的订单</button>
+            <button @click="logout"><LogOut :size="16" />退出登录</button>
+          </div>
+        </div>
+
+        <button
+          class="header-action cart-trigger"
+          :class="{ pulsing: cartPulse > 0 }"
+          :key="'cart-' + cartPulse"
+          aria-label="购物袋"
+          @click="modal = 'cart'"
+        >
+          <span>购物袋</span>
+          <span class="cart-count" :class="{ filled: count > 0 }">{{ count }}</span>
+        </button>
+
+        <button
+          class="header-action mobile-nav-btn"
+          :aria-label="mobileNav ? '关闭菜单' : '打开菜单'"
+          @click.stop="mobileNav = !mobileNav; searchOpen = false"
+        >
+          <X v-if="mobileNav" :size="20" />
+          <Menu v-else :size="20" />
+        </button>
+      </div>
+    </div>
+
+    <div v-if="searchOpen" class="search-panel" @click.stop>
+      <form class="search-form" @submit.prevent="submitSearch(term)">
+        <div class="search-input-wrap">
+          <Search :size="17" />
+          <input
+            ref="searchInput"
+            type="search"
+            v-model="term"
+            aria-label="搜索文创商品"
+            placeholder="搜索帆布袋、保温杯、钟楼笔记本…"
+            maxlength="50"
+          />
+        </div>
+        <button class="primary" type="submit">搜索</button>
+        <button class="search-close" type="button" aria-label="关闭搜索" @click="searchOpen = false">
+          <X :size="18" />
+        </button>
       </form>
-      <button class="basket" aria-label="购物车" @click="modal='cart'"><ShoppingCart/><b v-if="count">{{count}}</b></button>
-      <div class="account">
-        <button class="line" :aria-label="state.user.name||'登录'" @click.stop="state.user.name?menu=!menu:login()"><UserRound :size="21"/><span>{{state.user.name||'登录'}}</span><ChevronDown v-if="state.user.name" :size="14"/></button>
-        <div v-if="menu" class="dropdown">
-          <button v-if="isAdmin" @click="navigate('manage')"><Settings/>管理后台</button>
-          <button @click="logout"><LogOut/>退出登录</button>
+    </div>
+
+    <nav v-if="mobileNav" class="mobile-nav-sheet" aria-label="移动端导航" @click.stop>
+      <template v-for="(label, key) in labels" :key="key">
+        <a
+          v-if="key !== 'manage' || isAdmin"
+          :class="{ active: page === key }"
+          :href="'#/' + key"
+          @click.prevent="navigate(key)"
+        >
+          {{ label }}
+        </a>
+      </template>
+    </nav>
+  </header>
+
+  <main
+    :class="{ 'has-nav-offset': page !== 'home', 'store-home': page === 'home' }"
+    @click="menu = false; mobileNav = false"
+    v-if="ready"
+  >
+    <Storefront v-if="['home', 'catalog', 'favorites'].includes(page)" />
+    <ProductDetail v-else-if="page === 'product'" :key="reloadKey" />
+    <div v-else class="inner-wrap">
+      <div class="workspace-head">
+        <div>
+          <span class="eyebrow">{{ page === 'manage' ? 'STORE ADMINISTRATION' : 'ACCOUNT ORDERS' }}</span>
+          <h1>{{ labels[page] }}</h1>
+        </div>
+        <div v-if="page === 'manage'" class="tabs">
+          <button
+            v-for="t in ['订单管理', '商品管理']"
+            :key="t"
+            :class="{ chosen: manageTab === t }"
+            @click="manageTab = t"
+          >
+            {{ t }}
+          </button>
+        </div>
+      </div>
+      <Inventory v-if="page === 'manage' && manageTab === '商品管理'" />
+      <Orders v-else :key="reloadKey" :manage="page === 'manage'" />
+    </div>
+  </main>
+
+  <footer class="site-footer" v-if="ready">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand-mark" href="#/home" @click.prevent="navigate('home')">
+          <img src="/neu.png" alt="东北大学校徽" />
+          <span class="brand-wordmark">DONGQIN</span>
+        </a>
+        <p>东北大学秦皇岛分校校园文创概念商店。山海、钟楼与四季灵感，凝练于日常器物之中。</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>Navigate</h4>
+          <a href="#/home" @click.prevent="navigate('home')">首页</a>
+          <a href="#/catalog" @click.prevent="navigate('catalog')">全部商品</a>
+          <a href="#/favorites" @click.prevent="navigate('favorites')">我的收藏</a>
+          <a href="#/orders" @click.prevent="navigate('orders')">我的订单</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Collections</h4>
+          <button v-for="c in categories" :key="c" @click="navigate('catalog', '', c)">
+            {{ c }}
+          </button>
+        </div>
+
+        <div class="footer-col">
+          <h4>Info</h4>
+          <button @click="state.user.name ? navigate(isAdmin ? 'manage' : 'orders') : login()">
+            {{ state.user.name ? (isAdmin ? '进入管理后台' : '个人中心') : '演示账号登录' }}
+          </button>
+          <button @click="modal = 'cart'">查看购物袋 ({{ count }})</button>
+          <small>{{ pickup }}</small>
         </div>
       </div>
     </div>
-  </header>
-  <main class="wrap" :class="{'store-home':page==='home'}" @click="menu=false" v-if="ready">
-    <Storefront v-if="!['orders','manage'].includes(page)"/>
-    <template v-else>
-      <div class="section-head"><h2>{{labels[page]}}</h2>
-        <div v-if="page==='manage'" class="tabs">
-          <button v-for="t in ['订单管理','商品管理']" :class="{chosen:manageTab===t}" @click="manageTab=t">{{t}}</button>
-        </div>
-      </div>
-      <Inventory v-if="page==='manage' && manageTab==='商品管理'"/>
-      <Orders v-else :key="reloadKey" :manage="page==='manage'"/>
-    </template>
-  </main>
-  <footer class="wrap"><span>东秦印象 &nbsp; / &nbsp; 东北大学秦皇岛分校</span><span>课程设计演示 · 商品与支付均为模拟</span></footer>
-  <dialog ref="dialog" :class="modal" @cancel.prevent="modal=''" @click.self="modal=''">
+
+    <div class="footer-search-block">
+      <p>寻找你的东秦限定文创。</p>
+      <form class="footer-form" @submit.prevent="submitSearch(footerTerm)">
+        <input
+          type="search"
+          v-model="footerTerm"
+          aria-label="页脚快捷搜索"
+          placeholder="输入关键词，例如：帆布袋、卫衣、海鸥…"
+          maxlength="50"
+        />
+        <button type="submit">探索商品</button>
+      </form>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2027 DONGQIN · 东北大学秦皇岛分校软件工程课程设计</span>
+      <span>商品数据与支付流程均为本机模拟演示</span>
+    </div>
+  </footer>
+
+  <dialog
+    ref="dialog"
+    :class="modal"
+    @cancel.prevent="modal = ''"
+    @click.self="modal = ''"
+  >
     <div class="inside">
-      <button class="close circle" aria-label="关闭" @click="modal=''"><X :size="20"/></button>
-      <Account v-if="modal==='auth'"/>
-      <Checkout v-if="['cart','product','checkout','payment'].includes(modal)" :key="modal"/>
+      <button class="close-btn" aria-label="关闭" @click="modal = ''"><X :size="20" /></button>
+      <Account v-if="modal === 'auth'" />
+      <Checkout v-if="['cart', 'checkout', 'payment'].includes(modal)" :key="modal" />
       <div id="portal"></div>
     </div>
   </dialog>
-  <Teleport :to="modal?'dialog':'body'" :key="modal"><div v-if="toast" class="toast" role="status">{{toast}}</div></Teleport>
+
+  <Teleport :to="modal ? 'dialog' : 'body'" :key="modal">
+    <div v-if="toast" class="toast" :class="'toast-' + toast.type" role="status" aria-live="polite">
+      <span class="toast-text">{{ toast.text }}</span>
+      <button v-if="toast.actionLabel" type="button" class="toast-action" @click="runToastAction">
+        {{ toast.actionLabel }}
+      </button>
+      <button type="button" class="toast-close" aria-label="关闭提示" @click="dismissToast">
+        <X :size="14" />
+      </button>
+    </div>
+  </Teleport>
 </template>

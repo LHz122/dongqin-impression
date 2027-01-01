@@ -12,6 +12,8 @@
 **/node_modules
 **/dist
 **/data
+!frontend/src/data/
+!frontend/src/data/**
 **/.env*
 **/*.db*
 **/*.log

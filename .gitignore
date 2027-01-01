@@ -1,6 +1,7 @@
 node_modules/
 dist/
-data/
+/data/
+/promo-backup-*/
 release/
 tools/studio/packages/
 tools/studio/*.dat
