@@ -167,7 +167,7 @@ test('旧目录升级不覆盖已修改的商品、上传图片或订单，重�
     db.run("INSERT INTO photos VALUES (9,'image/png',?)",Buffer.from([1,2,3]))
     db.run('UPDATE products SET image=9,stock=4,price=100 WHERE id=1')
     db.run("INSERT INTO orders VALUES ('test',2,'测试','13800000000','',100,'已完成','123456',1,1)")
-    db.run("INSERT INTO order_items VALUES ('test',1,'旧款',9,100,1)")
+    db.run("INSERT INTO order_items(order_id,product_id,title,image,price,qty) VALUES ('test',1,'旧款',9,100,1)")
     for(let i=0;i<2;i++){
       db.close()
       db=database(path)

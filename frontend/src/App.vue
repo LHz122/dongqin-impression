@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch, computed, nextTick } from 'vue'
-import { Search, X, Settings, LogOut, Menu, ChevronDown } from 'lucide-vue-next'
+import { Search, X, Settings, LogOut, Menu, ChevronDown, ArrowUp } from 'lucide-vue-next'
 import {
   page,
   labels,
@@ -18,6 +18,7 @@ import {
   route,
   isAdmin,
   mutate,
+  notify,
   reloadKey
 } from './stores/shop.js'
 import { categories, pickup } from '#shared'
@@ -27,6 +28,8 @@ import Checkout from './components/Checkout.vue'
 import Account from './components/Account.vue'
 import Orders from './views/Orders.vue'
 import Inventory from './views/Inventory.vue'
+const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const ready = ref(false)
 const term = ref('')
@@ -38,12 +41,56 @@ const mobileNav = ref(false)
 const scrolled = ref(false)
 const dialog = ref()
 const searchInput = ref()
+const mainEl = ref()
+const scrollProgress = ref(0)
+const scrollY = ref(0)
+let progressRaf = 0
+
+// Returning shoppers and product deep links can go straight to the store.
+function shouldIntroduce() {
+  if (prefersReducedMotion() || !['', '#/home'].includes(location.hash)) return false
+  try {
+    if (sessionStorage.getItem('dq-welcome')) return false
+    sessionStorage.setItem('dq-welcome', '1')
+  } catch { return false }
+  return true
+}
+const introPhase = ref(shouldIntroduce() ? 'playing' : 'done')
+let introTimers = []
+function finishIntro() {
+  if (introPhase.value !== 'playing') return
+  introPhase.value = 'leaving'
+  introTimers.push(
+    setTimeout(() => {
+      introPhase.value = 'done'
+      if (!modal.value) document.body.style.overflow = ''
+      window.removeEventListener('keydown', finishIntro)
+    }, 650)
+  )
+}
+function startIntro() {
+  if (introPhase.value !== 'playing') return
+  document.body.style.overflow = 'hidden'
+  window.addEventListener('keydown', finishIntro)
+  introTimers.push(setTimeout(finishIntro, 1950))
+}
 
 const overHero = computed(
   () => page.value === 'home' && !scrolled.value && !searchOpen.value && !mobileNav.value
 )
 
 watch(query, q => (term.value = q))
+watch(page, async () => {
+  if (prefersReducedMotion()) return
+  await nextTick()
+  mainEl.value?.animate(
+    [
+      { opacity: 0, transform: 'translateY(16px)' },
+      { opacity: 1, transform: 'translateY(0)' }
+    ],
+    { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+  )
+})
 watch(reloadKey, () => {
   term.value = query.value
   menu.value = false
@@ -69,10 +116,18 @@ watch(
 )
 
 function onScroll() {
+  scrollY.value = window.scrollY
   scrolled.value = window.scrollY > 12
+  if (progressRaf) return
+  progressRaf = requestAnimationFrame(() => {
+    progressRaf = 0
+    const max = document.documentElement.scrollHeight - window.innerHeight
+    scrollProgress.value = max > 0 ? Math.min(1, window.scrollY / max) : 0
+  })
 }
 
 onMounted(async () => {
+  startIntro()
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
   await refresh()
@@ -82,9 +137,21 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  introTimers.forEach(clearTimeout)
+  window.removeEventListener('keydown', finishIntro)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('popstate', route)
 })
+
+// Back-to-top appears after roughly one screen of scrolling; it stays
+// hidden during the intro overlay and while any modal (cart drawer,
+// auth, checkout) is open so it never floats over those layers.
+const showBackToTop = computed(
+  () => scrollY.value > 600 && introPhase.value === 'done' && !modal.value
+)
+function backToTop() {
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
 
 async function toggleSearch() {
   searchOpen.value = !searchOpen.value
@@ -102,17 +169,58 @@ function submitSearch(value) {
   navigate('catalog', kw)
 }
 
-function logout() {
-  mutate('auth', { action: 'logout' }, () => navigate('home'))
+// Logout must never be swallowed by mutate()'s global busy guard:
+// if any earlier request is still in flight, mutate() returns silently
+// and the admin session appears impossible to exit. Call the API
+// directly, always close the menu, and always tell the user the result.
+async function logout() {
+  menu.value = false
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'logout' })
+    })
+    if (!res.ok) throw new Error('退出失败，请重试')
+    await refresh()
+    navigate('home')
+    notify('已退出登录', { type: 'success' })
+  } catch (e) {
+    notify(e.message || '退出失败，请重试', { type: 'error', duration: 6000 })
+  }
 }
 </script>
 
 <template>
-  <header class="site-header" :class="{ 'over-hero': overHero }" @click="menu = false">
+  <div
+    v-if="introPhase !== 'done'"
+    class="intro-overlay"
+    :class="{ leaving: introPhase === 'leaving' }"
+    aria-hidden="true"
+    @click="finishIntro"
+  >
+    <div class="intro-stage">
+      <div class="intro-emblem-wrap">
+        <svg class="intro-ring" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          <circle class="intro-ring-track" cx="100" cy="100" r="96" pathLength="100" />
+          <circle class="intro-ring-line" cx="100" cy="100" r="96" pathLength="100" />
+        </svg>
+        <img class="intro-emblem" src="/neu.png" alt="" />
+      </div>
+      <div class="intro-wordmark" aria-hidden="true">
+        <span v-for="(ch, i) in 'NEUQ'" :key="i" :style="{ '--i': i }">{{ ch }}</span>
+      </div>
+      <div class="intro-rule" aria-hidden="true"></div>
+      <p class="intro-sub">东 秦 印 象</p>
+    </div>
+  </div>
+
+  <header class="site-header" :class="{ 'over-hero': overHero, scrolled }" @click="menu = false">
+    <div class="scroll-progress" aria-hidden="true"><span :style="{ transform: `scaleX(${scrollProgress})` }"></span></div>
     <div class="bar">
       <a class="brand-mark" href="#/home" @click.prevent="navigate('home')">
         <img src="/neu.png" alt="东北大学校徽" />
-        <span class="brand-wordmark">DONGQIN</span>
+        <span class="brand-wordmark">NEUQ</span>
         <span class="brand-sub">东秦印象</span>
       </a>
 
@@ -143,6 +251,7 @@ function logout() {
             <span class="account-name">{{ state.user.name || '登录' }}</span>
             <ChevronDown v-if="state.user.name" :size="14" />
           </button>
+          <Transition name="drop">
           <div v-if="menu" class="dropdown" @click.stop>
             <button v-if="isAdmin" @click="navigate('manage')">
               <Settings :size="16" />管理后台
@@ -150,6 +259,7 @@ function logout() {
             <button @click="navigate('orders')">我的订单</button>
             <button @click="logout"><LogOut :size="16" />退出登录</button>
           </div>
+          </Transition>
         </div>
 
         <button
@@ -174,6 +284,7 @@ function logout() {
       </div>
     </div>
 
+    <Transition name="panel">
     <div v-if="searchOpen" class="search-panel" @click.stop>
       <form class="search-form" @submit.prevent="submitSearch(term)">
         <div class="search-input-wrap">
@@ -193,7 +304,9 @@ function logout() {
         </button>
       </form>
     </div>
+    </Transition>
 
+    <Transition name="panel">
     <nav v-if="mobileNav" class="mobile-nav-sheet" aria-label="移动端导航" @click.stop>
       <template v-for="(label, key) in labels" :key="key">
         <a
@@ -206,9 +319,11 @@ function logout() {
         </a>
       </template>
     </nav>
+    </Transition>
   </header>
 
   <main
+    ref="mainEl"
     :class="{ 'has-nav-offset': page !== 'home', 'store-home': page === 'home' }"
     @click="menu = false; mobileNav = false"
     v-if="ready"
@@ -230,6 +345,7 @@ function logout() {
           >
             {{ t }}
           </button>
+          <button @click="logout"><LogOut :size="16" />退出管理员</button>
         </div>
       </div>
       <Inventory v-if="page === 'manage' && manageTab === '商品管理'" />
@@ -242,7 +358,7 @@ function logout() {
       <div class="footer-brand">
         <a class="brand-mark" href="#/home" @click.prevent="navigate('home')">
           <img src="/neu.png" alt="东北大学校徽" />
-          <span class="brand-wordmark">DONGQIN</span>
+          <span class="brand-wordmark">NEUQ</span>
         </a>
         <p>东北大学秦皇岛分校校园文创概念商店。山海、钟楼与四季灵感，凝练于日常器物之中。</p>
       </div>
@@ -288,11 +404,30 @@ function logout() {
       </form>
     </div>
 
+    <div class="footer-wordmark" aria-hidden="true">
+      <span>N</span><span>E</span>
+      <span class="footer-emblem"><img src="/neu.png" alt="" /></span>
+      <span>U</span><span>Q</span>
+    </div>
+
     <div class="footer-bottom">
-      <span>© 2027 DONGQIN · 东北大学秦皇岛分校软件工程课程设计</span>
+      <span>© 2027 NEUQ · 东北大学秦皇岛分校软件工程课程设计</span>
       <span>商品数据与支付流程均为本机模拟演示</span>
     </div>
   </footer>
+
+  <button
+    type="button"
+    class="back-to-top"
+    :class="{ visible: showBackToTop }"
+    :tabindex="showBackToTop ? 0 : -1"
+    :aria-hidden="!showBackToTop"
+    aria-label="回到顶部"
+    title="回到顶部"
+    @click="backToTop"
+  >
+    <ArrowUp :size="20" />
+  </button>
 
   <dialog
     ref="dialog"

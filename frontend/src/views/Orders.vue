@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { PackageOpen, RefreshCw } from 'lucide-vue-next'
-import { statuses, pickup, paymentWindow } from '#shared'
-import { money, stamp, modal, api, mutate, busy, notify, navigate } from '../stores/shop.js'
+import { statuses, pickup, paymentWindow, designLabel } from '#shared'
+import { money, stamp, modal, api, mutate, busy, notify, navigate, lineKey } from '../stores/shop.js'
 import { pay } from '../stores/payment.js'
 
 const props = defineProps({ manage: Boolean })
@@ -16,7 +16,7 @@ const list = computed(() =>
   orders.value.filter(
     o =>
       (status.value === '全部' || o.status === status.value) &&
-      (o.id + o.contact + o.phone + o.items.map(i => i.title).join(' '))
+      (o.id + o.contact + o.phone + o.items.map(i => i.title+designLabel(i.custom)).join(' '))
         .toLowerCase()
         .includes(find.value.toLowerCase())
   )
@@ -97,10 +97,11 @@ async function action(o, type) {
       <span class="order-status right">{{ o.status }}</span>
     </div>
 
-    <div class="entry line" v-for="i in o.items" :key="i.product_id">
+    <div class="entry line" v-for="i in o.items" :key="lineKey(i)">
       <Photo :item="i" />
       <div class="grow">
         <b>{{ i.title }}</b>
+        <small v-if="i.custom" class="custom-note">定制 · {{designLabel(i.custom)}}</small>
         <div>
           <small>× {{ i.qty }}</small>
         </div>
@@ -189,6 +190,9 @@ async function action(o, type) {
         <h2>订单详情</h2>
       </div>
       <b>{{ focus.id }} · {{ money(focus.total) }}</b>
+      <div v-for="i in focus.items.filter(item=>item.custom)" :key="lineKey(i)" class="custom-note">
+        {{i.title}} × {{i.qty}} <br/>定制 · {{designLabel(i.custom)}}
+      </div>
       <p>
         {{ pickup }}<br />
         {{ focus.contact }}　{{ focus.phone }}

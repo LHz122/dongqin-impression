@@ -27,7 +27,7 @@ function demo(user) {
     <div class="auth-brand">
       <div class="line">
         <img src="/neu.png" alt="东北大学校徽" />
-        <span class="brand-wordmark">DONGQIN</span>
+        <span class="brand-wordmark">NEUQ</span>
       </div>
       <h2>{{ register ? '创建账号' : '登录东秦印象' }}</h2>
     </div>

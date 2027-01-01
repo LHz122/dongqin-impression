@@ -12,7 +12,8 @@ export function verify(password, saved) {
 
 export function database(path) {
   const db = new DatabaseSync(path)
-  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
+  const schema = readFileSync(new URL('./schema.sql',import.meta.url),'utf8')
+  db.exec(schema)
   const get = (sql,...args) => db.prepare(sql).get(...args)
   const all = (sql,...args) => db.prepare(sql).all(...args)
   const run = (sql,...args) => db.prepare(sql).run(...args)
@@ -41,6 +42,29 @@ export function database(path) {
           title,categories[c],price,stock,sampleId(i),description)
     })
     run('PRAGMA user_version=2')
+  })
+  // Preserve every existing cart and order line as the standard (unprinted) version.
+  if (get('PRAGMA user_version').user_version<3) atomic(()=>{
+    for (const table of ['cart','order_items']) {
+      if (all('PRAGMA table_info('+table+')').some(col=>col.name==='design')) continue
+      const columns=table==='cart'?'user_id,product_id,qty':'order_id,product_id,title,image,price,qty'
+      const start=schema.indexOf('CREATE TABLE IF NOT EXISTS '+table+' (')
+      if(start<0) throw new Error('Missing table definition '+table)
+      db.exec('ALTER TABLE '+table+' RENAME TO '+table+'_v2')
+      db.exec(schema.slice(start,schema.indexOf(';',start)+1))
+      db.exec('INSERT INTO '+table+' ('+columns+') SELECT '+columns+' FROM '+table+'_v2 ORDER BY rowid')
+      db.exec('DROP TABLE '+table+'_v2')
+    }
+    db.exec('PRAGMA user_version=3')
+  })
+  // 2027 新品增量同步：只补插缺失商品，不覆盖现有价格/库存/上下架，不动订单。
+  if (get('PRAGMA user_version').user_version<4) atomic(()=>{
+    catalog.forEach(([title,c,price,stock,description],i)=>{
+      if(i>=18)
+        run('INSERT OR IGNORE INTO products(title,category,price,stock,image,description) VALUES (?,?,?,?,?,?)',
+          title,categories[c],price,stock,sampleId(i),description)
+    })
+    run('PRAGMA user_version=4')
   })
   return { get, all, run, atomic, close:()=>db.close() }
 }

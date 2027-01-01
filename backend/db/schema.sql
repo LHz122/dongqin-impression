@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS cart (
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
   product_id INTEGER REFERENCES products(id),
   qty INTEGER NOT NULL CHECK(qty BETWEEN 1 AND 99),
-  PRIMARY KEY(user_id, product_id)
+  design TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(user_id, product_id, design)
 );
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
@@ -66,7 +67,8 @@ CREATE TABLE IF NOT EXISTS order_items (
   image INTEGER NOT NULL,
   price INTEGER NOT NULL,
   qty INTEGER NOT NULL CHECK(qty > 0),
-  PRIMARY KEY(order_id,product_id)
+  design TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(order_id,product_id,design)
 );
 CREATE TABLE IF NOT EXISTS order_events (
   id INTEGER PRIMARY KEY,

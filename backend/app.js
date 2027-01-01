@@ -1,12 +1,24 @@
 import express from 'express'
 import { randomBytes, randomInt } from 'node:crypto'
 import { database, hash, verify } from './db/database.js'
-import { categories, catalog, paymentWindow, uploadStart } from '#shared'
+import { categories, catalog, paymentWindow, uploadStart, customProducts, designKey, designProblem } from '#shared'
 
 function check(ok, message, status = 400) {
   if (!ok) throw Object.assign(new Error(message),{status})
 }
 const int = (n,min,max) => Number.isSafeInteger(n) && n>=min && n<=max
+function variant(id,custom){
+  if(custom==null)return ''
+  check(customProducts.includes(id),'该商品暂不提供定制')
+  const error=designProblem(custom)
+  check(!error,error)
+  return designKey(custom)
+}
+function readLine({design,...line}){
+  if(!design)return line
+  const [name,year,font,ink]=JSON.parse(design)
+  return {...line,custom:{name,year,font,ink}}
+}
 const field = (v,max,min=1) => {
   check(typeof v==='string' && v.trim().length>=min && v.trim().length<=max,'请检查填写内容和长度')
   return v.trim()
@@ -73,7 +85,7 @@ export function shop(path=':memory:') {
     res.json({
       user,
       products:all('SELECT * FROM products ORDER BY id'),
-      cart:all('SELECT product_id AS id,qty FROM cart WHERE user_id=? ORDER BY rowid DESC',id),
+      cart:all('SELECT product_id AS id,qty,design FROM cart WHERE user_id=? ORDER BY rowid DESC',id).map(readLine),
       favorites:all('SELECT product_id FROM favorites WHERE user_id=?',id).map(f=>f.product_id)
     })
   })
@@ -95,7 +107,7 @@ export function shop(path=':memory:') {
       if(!req.user.name){
         const uid=req.user.id
         run('INSERT OR IGNORE INTO favorites SELECT ?, product_id FROM favorites WHERE user_id=?',account.id,uid)
-        run('INSERT INTO cart SELECT ?,product_id,qty FROM cart WHERE user_id=? ON CONFLICT(user_id,product_id) DO UPDATE SET qty=min(99,cart.qty+excluded.qty)',account.id,uid)
+        run('INSERT INTO cart(user_id,product_id,qty,design) SELECT ?,product_id,qty,design FROM cart WHERE user_id=? ON CONFLICT(user_id,product_id,design) DO UPDATE SET qty=min(99,cart.qty+excluded.qty)',account.id,uid)
         run('DELETE FROM users WHERE id=?',uid)
       }
       req.sessionFor(account.id)
@@ -110,10 +122,11 @@ export function shop(path=':memory:') {
   app.post('/api/cart',(req,res)=>{
     const {id,qty}=req.body,p=product(id)
     check(int(qty,0,99),'单款最多购买 99 件')
-    if(!qty) run('DELETE FROM cart WHERE user_id=? AND product_id=?',req.user.id,id)
+    const design=variant(id,req.body.custom)
+    if(!qty) run('DELETE FROM cart WHERE user_id=? AND product_id=? AND design=?',req.user.id,id,design)
     else {
       check(p.active && p.stock>=qty,'库存不足或商品已下架，请调整数量')
-      run('INSERT OR REPLACE INTO cart VALUES (?,?,?)',req.user.id,id,qty)
+      run('INSERT OR REPLACE INTO cart(user_id,product_id,qty,design) VALUES (?,?,?,?)',req.user.id,id,qty,design)
     }
     res.json({})
   })
@@ -128,25 +141,31 @@ export function shop(path=':memory:') {
     check(typeof token==='string' && /^[a-z0-9-]{16,64}$/i.test(token),'结算凭证无效')
     const contact=field(req.body.contact,20),note=field(req.body.note??'',120,0)
     check(typeof phone==='string' && /^1[3-9]\d{9}$/.test(phone),'请输入 11 位手机号')
-    check(Array.isArray(items) && items.length>0 && items.length<=100 && new Set(items.map(i=>i?.id)).size===items.length,'请选择有效商品')
+    check(Array.isArray(items) && items.length>0 && items.length<=100,'请选择有效商品')
     const now=Date.now(),id='DQ'+now+randomInt(100,1000),uid=req.user.id
     const receipt=atomic(()=>{
       // A retried request after a lost response must not reserve stock twice.
       const previous=get('SELECT o.id,o.total FROM orders o JOIN order_requests r ON r.order_id=o.id WHERE r.user_id=? AND r.token=?',uid,token)
       if(previous) return previous
       let total=0
+      const seen=new Set(),qtyByProduct=new Map()
       const lines=items.map(i=>{
         const p=product(i?.id)
+        const design=variant(p.id,i.custom),key=p.id+':'+design
+        check(!seen.has(key),'请勿重复提交同款商品')
+        seen.add(key)
         check(p.active && int(i.qty,1,99) && p.stock>=i.qty,p.title+' 库存不足或已下架',409)
+        qtyByProduct.set(p.id,(qtyByProduct.get(p.id)||0)+i.qty)
+        check(qtyByProduct.get(p.id)<=99,'同款商品含不同定制合计限购 99 件')
         check(i.price===p.price,'价格有变动，请重新结算',409)
-        if(fromCart) check(get('SELECT qty FROM cart WHERE user_id=? AND product_id=?',uid,p.id)?.qty===i.qty,'购物车已变更，请重新结算',409)
+        if(fromCart) check(get('SELECT qty FROM cart WHERE user_id=? AND product_id=? AND design=?',uid,p.id,design)?.qty===i.qty,'购物车已变更，请重新结算',409)
         total+=p.price*i.qty
         run('UPDATE products SET stock=stock-?,revision=revision+1 WHERE id=?',i.qty,p.id)
-        if(fromCart) run('DELETE FROM cart WHERE user_id=? AND product_id=?',uid,p.id)
-        return {...p,qty:i.qty}
+        if(fromCart) run('DELETE FROM cart WHERE user_id=? AND product_id=? AND design=?',uid,p.id,design)
+        return {...p,qty:i.qty,design}
       })
       run('INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?)',id,uid,contact,phone,note,total,'待付款',String(randomInt(100000,1000000)),now,now)
-      for(const p of lines) run('INSERT INTO order_items VALUES (?,?,?,?,?,?)',id,p.id,p.title,p.image,p.price,p.qty)
+      for(const p of lines) run('INSERT INTO order_items(order_id,product_id,title,image,price,qty,design) VALUES (?,?,?,?,?,?,?)',id,p.id,p.title,p.image,p.price,p.qty,p.design)
       transition({id},'待付款','提交订单，库存保留 30 分钟',uid)
       run('INSERT INTO order_requests VALUES (?,?,?)',uid,token,id)
       return {id,total}
@@ -158,7 +177,7 @@ export function shop(path=':memory:') {
     const orders=manage?all('SELECT * FROM orders ORDER BY created DESC'):all('SELECT * FROM orders WHERE user_id=? ORDER BY created DESC',req.user.id)
     for(const o of orders) {
       if(manage || o.status!=='待自提') delete o.code
-      o.items=all('SELECT * FROM order_items WHERE order_id=?',o.id)
+      o.items=all('SELECT * FROM order_items WHERE order_id=?',o.id).map(readLine)
       o.events=all('SELECT message,created FROM order_events WHERE order_id=? ORDER BY id',o.id)
     }
     res.json(orders)

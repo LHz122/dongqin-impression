@@ -82,11 +82,11 @@ function MediaIcon({ playing = false }: { playing?: boolean }) {
 const notify = (name: string, value: any) =>
   window.dispatchEvent(new CustomEvent("dq-" + name, { detail: value }))
 const markers = [
-  [11, 75.2, 38],
-  [12, 89, 50],
-  [10, 58.8, 71]
+  [11, 67.6, 43],
+  [12, 86.8, 48],
+  [10, 57.5, 73]
 ]
-const names = ["山海好物", "产品三维宣传片", "校园印象"]
+const names = ["重新定义文创", "山海好物", "产品三维宣传片", "校园印象"]
 
 export default function Coast(props: Props) {
   const {
@@ -105,6 +105,7 @@ export default function Coast(props: Props) {
 
   const ref = useRef<HTMLDivElement>(null)
   const filmRef = useRef<HTMLVideoElement>(null)
+  const appleRef = useRef<HTMLVideoElement>(null)
   const start = useRef([0, 0])
   const [width, resize] = useState(1200)
   const [slide, setSlide] = useState(0)
@@ -125,13 +126,14 @@ export default function Coast(props: Props) {
   const mx = useSpring(x, { stiffness: 70, damping: 24 })
   const my = useSpring(y, { stiffness: 70, damping: 24 })
 
-  const mobile = width < 720
-  const video = slide === 1
-  const scene = slide === 0
+  const mobile = width <= 720
+  const apple = slide === 0
+  const video = slide === 2
+  const scene = slide === 1
   const active = visible && !staticView && !paused && !blocked && !frozen && (!reduced || optin)
   const height = mobile
-    ? Math.max(520, Math.min(720, width * 1.25))
-    : Math.max(560, Math.min(820, typeof window !== "undefined" ? window.innerHeight * 0.88 : 740))
+    ? Math.max(498, Math.min(740, width * .72 + 253))
+    : Math.max(406, Math.min(790, width * .48, typeof window !== "undefined" ? window.innerHeight * .82 : 740))
   const padX = mobile ? "18px" : "clamp(20px, 3vw, 40px)"
   const activeFilm = films[filmIdx] || films[0]
   const filmSrc = mobile && activeFilm.mobileSrc ? activeFilm.mobileSrc : activeFilm.src
@@ -143,12 +145,13 @@ export default function Coast(props: Props) {
       allow(true)
       pause(false)
     }
-    if (slide === next && next === 1 && filmRef.current) filmRef.current.currentTime = 0
+    if (slide === next && next === 2 && filmRef.current) filmRef.current.currentTime = 0
+    if (slide === next && next === 0 && appleRef.current) appleRef.current.currentTime = 0
     muteFilm(true)
     fail(false)
     focus(0)
     hold(false)
-    setSlide((next + 3) % 3)
+    setSlide((next + 4) % 4)
   }
 
   function pickFilm(idx: number) {
@@ -156,7 +159,7 @@ export default function Coast(props: Props) {
     pause(false)
     fail(false)
     setFilmIdx(idx)
-    setSlide(1)
+    setSlide(2)
   }
 
   function toggle() {
@@ -232,9 +235,18 @@ export default function Coast(props: Props) {
       return
     }
     if (!active || busy || hover) return
-    const tick = setTimeout(() => change(slide + 1, false), 10500)
+    const tick = setTimeout(() => change(slide + 1, false), apple ? 10000 : 10500)
     return () => clearTimeout(tick)
   }, [slide, filmIdx, active, busy, hover, mobile, failed])
+
+  // Apple keynote film (slide 0): play only while it is the active slide.
+  useEffect(() => {
+    const player = appleRef.current
+    if (!apple || !player) return
+    if (!active) player.pause()
+    else player.play().catch(() => {})
+    return () => player.pause()
+  }, [apple, active])
 
   const motionIn = (delay: number) => ({
     initial: still ? (false as const) : { opacity: 0, y: 14 },
@@ -242,11 +254,12 @@ export default function Coast(props: Props) {
     transition: { delay, duration: 0.55, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }
   })
 
-  const label = scene ? headline : campusTitle
-  const artW = mobile ? Math.max(width * 2.1, 760) : Math.max(width * 1.06, height * 2.35)
-  const artH = Math.max(height * 1.06, artW / 3)
-  const artX = (width - artW) * 0.88
-  const artY = (height - artH) * 0.5
+  const label = scene || apple ? headline : campusTitle
+  // Keep the 3:1 artwork and its markers in one coordinate space.
+  const artW = mobile ? Math.max(width * 2.16, 708) : Math.min(width * 1.62, Math.max(width * 1.05, height * 3.04))
+  const artH = artW / 3
+  const artX = (width - artW) * (mobile ? .903 : .89)
+  const artY = mobile ? 48 : (height - artH) * .5
 
   const squareCtrl: React.CSSProperties = {
     ...clear,
@@ -293,7 +306,7 @@ export default function Coast(props: Props) {
           position: "relative",
           overflow: "hidden",
           height,
-          background: "#153156",
+          background: "#081426",
           color: "#ffffff",
           isolation: "isolate",
           touchAction: "pan-y pinch-zoom"
@@ -309,6 +322,31 @@ export default function Coast(props: Props) {
               transition={{ duration: still ? 0 : 0.55 }}
               style={{ position: "absolute", inset: 0 }}
             >
+              {apple && (
+                <video
+                  ref={el => {
+                    appleRef.current = el
+                    if (el) el.muted = true
+                  }}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  poster="/spots/apple-style-poster.jpg"
+                  src="/spots/apple-style.mp4"
+                  aria-label="重新定义文创宣传片"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    objectPosition: "center center",
+                    background: "#ffffff"
+                  }}
+                />
+              )}
+              {!apple && (
               <motion.div
                 style={{
                   position: "absolute",
@@ -318,7 +356,7 @@ export default function Coast(props: Props) {
                   height: artH,
                   x: mx,
                   y: my,
-                  scale: mobile ? 1 : 1.03
+                  scale: mobile ? 1 : 1.015
                 }}
               >
                 <img
@@ -329,7 +367,7 @@ export default function Coast(props: Props) {
                     display: "block",
                     height: "100%",
                     width: "100%",
-                    objectFit: "cover",
+                    maskImage: mobile ? "linear-gradient(transparent, black 10%, black 77%, transparent)" : undefined,
                     userSelect: "none"
                   }}
                 />
@@ -425,14 +463,15 @@ export default function Coast(props: Props) {
                     )
                   })}
               </motion.div>
+              )}
 
               <div
                 style={{
                   position: "absolute",
                   inset: 0,
                   pointerEvents: "none",
-                  background:
-                    "linear-gradient(180deg, rgba(16,33,54,0.44) 0%, rgba(16,33,54,0.06) 38%, rgba(16,33,54,0.66) 100%)"
+                  background: mobile ? "linear-gradient(#08142699,transparent 23%,transparent 47%,#08142644 70%)" :
+                    "linear-gradient(180deg, rgba(8,20,38,.56), transparent 30%,transparent 60%, rgba(8,20,38,.52)),linear-gradient(60deg,#081426af,transparent 55%)"
                 }}
               />
 
@@ -440,7 +479,8 @@ export default function Coast(props: Props) {
                 style={{
                   position: "absolute",
                   left: padX,
-                  bottom: mobile ? 76 : 48,
+                  right: mobile ? padX : undefined,
+                  bottom: mobile ? 72 : 48,
                   maxWidth: 520,
                   display: "flex",
                   flexDirection: "column",
@@ -461,14 +501,14 @@ export default function Coast(props: Props) {
                     color: "rgba(255,255,255,0.88)"
                   }}
                 >
-                  {scene ? "NEUQ / COASTAL COLLECTION" : "NEUQ / CAMPUS EDITION"}
+                  {scene || apple ? "NEUQ / COASTAL COLLECTION" : "NEUQ / CAMPUS EDITION"}
                 </motion.span>
                 <motion.h1
                   {...motionIn(0.08)}
                   style={{
                     margin: 0,
                     color: "#ffffff",
-                    fontSize: mobile ? "28px" : "clamp(34px, 3.2vw, 44px)",
+                    fontSize: mobile ? "clamp(24px, 7.3vw, 34px)" : "clamp(34px, 3.2vw, 50px)",
                     fontWeight: 600,
                     lineHeight: 1.2,
                     letterSpacing: "-0.015em"
@@ -478,11 +518,11 @@ export default function Coast(props: Props) {
                 </motion.h1>
                 <motion.div {...motionIn(0.16)} style={{ ...row, gap: 12, marginTop: 4, flexWrap: "wrap" }}>
                   <button
-                    onClick={() => explore(scene)}
+                    onClick={() => explore(scene || apple)}
                     style={{
                       ...clear,
                       height: 44,
-                      padding: "0 22px",
+                      padding: mobile ? "0 15px" : "0 22px",
                       background: "#faf8f4",
                       color: ink,
                       fontSize: 15,
@@ -490,14 +530,14 @@ export default function Coast(props: Props) {
                       gap: 8
                     }}
                   >
-                    {scene ? "选购新品" : "浏览全部"} <Arrow />
+                    {scene || apple ? "选购新品" : "浏览全部"} <Arrow />
                   </button>
                   <button
                     onClick={() => pickFilm(0)}
                     style={{
                       ...clear,
                       height: 44,
-                      padding: "0 18px",
+                      padding: mobile ? "0 12px" : "0 18px",
                       gap: 8,
                       color: "#ffffff",
                       fontSize: 14,
@@ -507,7 +547,7 @@ export default function Coast(props: Props) {
                       backdropFilter: "blur(6px)"
                     }}
                   >
-                    <MediaIcon /> 观看 4 支产品短片
+                    <MediaIcon /> {mobile ? "观看短片" : "观看 5 支产品短片"}
                   </button>
                 </motion.div>
               </div>
@@ -535,8 +575,9 @@ export default function Coast(props: Props) {
                 onClick={toggle}
                 style={{
                   width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
+                  height: mobile ? height-188 : "100%",
+                  marginTop: mobile ? 44 : 0,
+                  objectFit: mobile ? "contain" : "cover",
                   objectPosition: "center center",
                   cursor: "pointer"
                 }}
@@ -546,7 +587,7 @@ export default function Coast(props: Props) {
                   if (filmIdx < films.length - 1) setFilmIdx(filmIdx + 1)
                   else {
                     setFilmIdx(0)
-                    change(2, false)
+                    change(3, false)
                   }
                 }}
               />
@@ -574,7 +615,7 @@ export default function Coast(props: Props) {
               }}
             >
               {/* 4-film switcher strip */}
-              <div style={{ ...row, gap: 6, flexWrap: "wrap" }}>
+              <div style={{ ...row, gap: 6, flexWrap: "wrap", maxWidth: mobile ? "100%" : "min(49vw, 580px)" }}>
                 {films.map((f, idx) => (
                   <button
                     key={f.id}
@@ -582,7 +623,7 @@ export default function Coast(props: Props) {
                     style={{
                       ...clear,
                       height: 32,
-                      padding: "0 12px",
+                      padding: mobile ? "0 7px" : "0 12px",
                       fontSize: 13,
                       fontWeight: idx === filmIdx ? 600 : 500,
                       background: idx === filmIdx ? "#faf8f4" : "rgba(16,33,54,0.55)",
@@ -591,7 +632,7 @@ export default function Coast(props: Props) {
                       backdropFilter: "blur(6px)"
                     }}
                   >
-                    {f.shortName}
+                    {mobile ? ["保温杯", "笔记本", "玻璃杯", "帆布袋"][idx] : f.shortName}
                   </button>
                 ))}
               </div>

@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { MapPin, X, ShoppingBag, CreditCard } from 'lucide-vue-next'
 import {
   cart,
+  lineKey,
   modal,
   mutate,
   money,
@@ -17,7 +18,7 @@ import {
   navigate,
   show
 } from '../stores/shop.js'
-import { pickup } from '#shared'
+import { pickup, designLabel } from '#shared'
 import { pending, pay, confirmPayment } from '../stores/payment.js'
 import Step from './Step.vue'
 
@@ -26,17 +27,18 @@ const phone = ref('')
 const note = ref('')
 const token = crypto.randomUUID()
 const available = i => i.active && i.qty <= i.stock
-const selected = ref(cart.value.filter(available).map(i => i.id))
+const selected = ref(cart.value.filter(available).map(lineKey))
 
 watch(
   cart,
   (next, prev = []) => {
-    const prevIds = new Set(prev.map(i => i.id))
-    const validIds = new Set(next.filter(available).map(i => i.id))
+    const prevIds = new Set(prev.map(lineKey))
+    const validIds = new Set(next.filter(available).map(lineKey))
     const kept = selected.value.filter(id => validIds.has(id))
     for (const item of next) {
-      if (validIds.has(item.id) && !prevIds.has(item.id) && !kept.includes(item.id)) {
-        kept.push(item.id)
+      const key=lineKey(item)
+      if (validIds.has(key) && !prevIds.has(key) && !kept.includes(key)) {
+        kept.push(key)
       }
     }
     selected.value = kept
@@ -45,8 +47,18 @@ watch(
 )
 
 const chosen = computed(() =>
-  cart.value.filter(i => selected.value.includes(i.id) && available(i))
+  cart.value.filter(i => selected.value.includes(lineKey(i)) && available(i))
 )
+const quantityError=computed(()=>{
+  const sums=new Map()
+  for(const item of chosen.value){
+    const sum=(sums.get(item.id)||0)+item.qty
+    const max=Math.min(99,item.stock)
+    if(sum>max)return item.title+' 各版本合计最多可选 '+max+' 件'
+    sums.set(item.id,sum)
+  }
+  return ''
+})
 const chosenCount = computed(() => chosen.value.reduce((s, i) => s + i.qty, 0))
 
 function proceedFromCart() {
@@ -55,7 +67,7 @@ function proceedFromCart() {
 }
 
 function order() {
-  const items = checkoutLines.value.map(({ id, qty, price }) => ({ id, qty, price }))
+  const items = checkoutLines.value.map(({ id, qty, price, custom }) => ({ id, qty, price, custom }))
   mutate(
     'orders',
     {
@@ -90,11 +102,11 @@ function demo() {
 
     <template v-if="cart.length">
       <div class="cart-items">
-        <div class="cart-row" v-for="i in cart" :key="i.id">
+        <div class="cart-row" v-for="i in cart" :key="lineKey(i)">
           <input
-            :aria-label="'选择' + i.title"
+            :aria-label="'选择' + i.title + designLabel(i.custom)"
             type="checkbox"
-            :value="i.id"
+            :value="lineKey(i)"
             v-model="selected"
             :disabled="!available(i)"
             style="margin-top: 28px"
@@ -112,6 +124,7 @@ function demo() {
               </div>
               <span class="cart-row-price">{{ money(i.price * i.qty) }}</span>
             </div>
+            <small class="custom-note" v-if="i.custom">定制 · {{designLabel(i.custom)}}</small>
             <small v-if="!available(i)" class="danger-text">
               {{ !i.active ? '该商品已下架' : '库存不足（仅剩 ' + i.stock + ' 件），请调低数量' }}
             </small>
@@ -138,6 +151,7 @@ function demo() {
       </div>
 
       <div class="cart-footer">
+        <small v-if="quantityError" role="alert" class="danger-text">{{quantityError}}</small>
         <div class="cart-subtotal">
           <span>已选 {{ chosenCount }} 件小计</span>
           <strong>{{ money(total(chosen)) }}</strong>
@@ -145,7 +159,7 @@ function demo() {
         <button
           class="primary"
           style="width: 100%"
-          :disabled="!chosen.length || busy"
+          :disabled="!chosen.length || busy || Boolean(quantityError)"
           @click="proceedFromCart"
         >
           去结算（{{ chosenCount }}）
@@ -168,10 +182,11 @@ function demo() {
     </div>
     <div class="notice line"><MapPin :size="17" />{{ pickup }}</div>
     <div>
-      <div class="entry line" v-for="i in checkoutLines" :key="i.id">
+      <div class="entry line" v-for="i in checkoutLines" :key="lineKey(i)">
         <Photo :item="i" />
         <div class="grow">
           <b>{{ i.title }}</b>
+          <small class="custom-note" v-if="i.custom">定制 · {{designLabel(i.custom)}}</small>
           <div>
             <small>{{ money(i.price) }} × {{ i.qty }}</small>
           </div>

@@ -1,4 +1,8 @@
 import { ref, reactive, computed } from 'vue'
+import {designKey} from '#shared'
+
+export const lineKey=i=>(i.id??i.product_id)+':'+designKey(i.custom)
+export const designRequest=ref(null)
 
 export const state = reactive({ user: {}, products: [], cart: [], favorites: [] })
 export const money = n => '¥' + (n / 100).toFixed(n % 100 ? 2 : 0)
@@ -8,7 +12,7 @@ export const cart = computed(() =>
   state.cart
     .map(i => {
       const prod = state.products.find(p => p.id === i.id)
-      return prod ? { ...prod, qty: i.qty } : null
+      return prod ? { ...prod, qty: i.qty, custom:i.custom } : null
     })
     .filter(Boolean)
 )
@@ -149,10 +153,11 @@ export function navigate(dest, search = '', category = '全部') {
   }
   if (location.hash !== hash) history.pushState(null, '', hash)
   reloadKey.value++
-  window.scrollTo(0, 0)
+  window.scrollTo({top:0,behavior:'instant'})
 }
 
 export function route() {
+  designRequest.value=null
   const [path, params] = location.hash.slice(2).split('?')
   const searchParams = new URLSearchParams(params)
   if (path === 'product') {
@@ -169,7 +174,8 @@ export function route() {
   navigate(path || 'home', searchParams.get('q') || '')
 }
 
-export function show(p) {
+export function show(p,customize=false) {
+  designRequest.value={custom:p.custom,open:customize===true}
   quantity.value = 1
   productId.value = p.id
   navigate('product')
@@ -179,8 +185,13 @@ export function startCheckout(items, fromCart = false) {
   const go = () => {
     checkoutFromCart.value = fromCart
     if (fromCart) {
-      const ids = items.map(i => i.id)
-      checkoutLines.value = cart.value.filter(i => ids.includes(i.id) && i.active && i.qty <= i.stock)
+      const ids = items.map(lineKey)
+      checkoutLines.value = cart.value.filter(i => ids.includes(lineKey(i)) && i.active && i.qty <= i.stock)
+      if(checkoutLines.value.length!==ids.length){
+        modal.value='cart'
+        notify('购物袋已变化，请重新确认商品与数量')
+        return
+      }
     } else {
       checkoutLines.value = items
     }
@@ -227,10 +238,10 @@ export function heart(p) {
 }
 
 export function add(p, n = 1, openCart = false) {
-  const qty = (cart.value.find(c => c.id === p.id)?.qty || 0) + n
+  const qty = (cart.value.find(c => lineKey(c) === lineKey(p))?.qty || 0) + n
   return mutate(
     'cart',
-    { id: p.id, qty },
+    { id: p.id, qty, custom:p.custom },
     () => {
       cartPulse.value++
       if (openCart) {
@@ -251,7 +262,7 @@ export function add(p, n = 1, openCart = false) {
 export function updateCartQty(item, nextQty) {
   return mutate(
     'cart',
-    { id: item.id, qty: nextQty },
+    { id: item.id, qty: nextQty, custom:item.custom },
     () => {
       cartPulse.value++
       notify(`「${item.title}」已更新为 ${nextQty} 件（共 ${count.value} 件）`, {
@@ -264,20 +275,20 @@ export function updateCartQty(item, nextQty) {
 }
 
 export function removeFromCart(item) {
-  const snapshot = { id: item.id, title: item.title, qty: item.qty }
+  const snapshot = { id: item.id, title: item.title, qty: item.qty, custom:item.custom }
   return mutate(
     'cart',
-    { id: snapshot.id, qty: 0 },
+    { id: snapshot.id, qty: 0, custom:snapshot.custom },
     () => {
       cartPulse.value++
       notify(`已移出「${snapshot.title}」`, {
         type: 'info',
         actionLabel: '撤销',
         onAction: () => {
-          const existing = cart.value.find(c => c.id === snapshot.id)?.qty || 0
+          const existing = cart.value.find(c => lineKey(c) === lineKey(snapshot))?.qty || 0
           mutate(
             'cart',
-            { id: snapshot.id, qty: existing + snapshot.qty },
+            { id: snapshot.id, qty: existing + snapshot.qty, custom:snapshot.custom },
             () => {
               cartPulse.value++
               notify(`已恢复「${snapshot.title}」× ${snapshot.qty}（购物袋共 ${count.value} 件）`, {

@@ -28,14 +28,27 @@ import {
   show,
   navigate,
   startCheckout,
-  busy
+  busy,
+  designRequest
 } from '../stores/shop.js'
-import { pickup } from '#shared'
+import { pickup, customProducts, designLabel } from '#shared'
 import Step from '../components/Step.vue'
+import DesignStudio from '../components/DesignStudio.vue'
+import DesignPreview from '../components/DesignPreview.vue'
 
 const activeSlide = ref(0)
 const lightboxOpen = ref(false)
 const zoomed = ref(false)
+const canPrint=computed(()=>p.value?.active && p.value.stock>0 && customProducts.includes(p.value.id))
+const custom=ref(designRequest.value?.custom || null)
+const editing=ref(Boolean(designRequest.value?.open && canPrint.value))
+const product=computed(()=>({...p.value,custom:custom.value}))
+function saveDesign(d){
+  custom.value=d
+  activeSlide.value=0
+  editing.value=false
+  window.scrollTo({top:0,behavior:'instant'})
+}
 
 watch(
   () => p.value?.id,
@@ -52,13 +65,13 @@ const gallerySlides = computed(() => {
   if (!p.value) return []
   const isCoastal = coastalIds.has(p.value.id)
   const slides = [
-    { key: 'main', kind: 'product', label: '正面实拍' },
+    { key: 'main', kind: custom.value?'preview':'product', label: custom.value?'定制预览':'商品主图' },
     { key: 'detail', kind: 'closeup', label: '材质与工艺细节' },
     {
       key: 'scene',
       kind: 'scene',
       src: isCoastal ? '/tide.png' : '/campus.png',
-      label: isCoastal ? '山海海岸系列实景' : '东秦钟楼校园灵感'
+      label: isCoastal ? '海岸系列场景' : '东秦钟楼校园灵感'
     }
   ]
   const film = filmForProduct(p.value.id)
@@ -68,7 +81,7 @@ const gallerySlides = computed(() => {
       kind: 'video',
       src: film.src,
       poster: film.poster,
-      label: '官方 3D 宣传片'
+      label: '3D 宣传片'
     })
   }
   return slides
@@ -121,7 +134,7 @@ function stepSlide(delta) {
 }
 
 function openLightbox() {
-  if (currentSlide.value?.kind === 'video') return
+  if (['video','preview'].includes(currentSlide.value?.kind)) return
   zoomed.value = false
   lightboxOpen.value = true
 }
@@ -143,7 +156,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 function buyNow() {
   if (!p.value) return
-  startCheckout([{ ...p.value, qty: quantity.value }], false)
+  startCheckout([{ ...product.value, qty: quantity.value }], false)
 }
 </script>
 
@@ -156,14 +169,12 @@ function buyNow() {
           class="pdp-gallery"
           :class="{ 'is-video': currentSlide.kind === 'video' }"
           @click="openLightbox"
-          :role="currentSlide.kind === 'video' ? undefined : 'button'"
-          :tabindex="currentSlide.kind === 'video' ? undefined : 0"
-          :aria-label="'放大查看' + p.title"
-          @keydown.enter="openLightbox"
+          :aria-label="p.title"
         >
           <div class="pdp-stage" :class="'stage-' + currentSlide.kind">
+            <DesignPreview v-if="currentSlide.kind==='preview'" :item="p" :design="custom"/>
             <video
-              v-if="currentSlide.kind === 'video'"
+              v-else-if="currentSlide.kind === 'video'"
               :key="currentSlide.src"
               :src="currentSlide.src"
               :poster="currentSlide.poster"
@@ -188,12 +199,12 @@ function buyNow() {
             p.active ? '暂时售罄' : '已下架'
           }}</span>
 
-          <span v-if="currentSlide.kind !== 'video'" class="pdp-slide-caption">{{
+          <span v-if="!['video','preview'].includes(currentSlide.kind)" class="pdp-slide-caption">{{
             currentSlide.label
           }}</span>
 
           <button
-            v-if="currentSlide.kind !== 'video'"
+            v-if="!['video','preview'].includes(currentSlide.kind)"
             type="button"
             class="pdp-zoom-trigger"
             aria-label="放大查看大图"
@@ -236,6 +247,7 @@ function buyNow() {
             type="button"
             role="tab"
             class="pdp-thumb"
+            :aria-label="slide.label"
             :class="{ active: activeSlide === idx }"
             :aria-selected="activeSlide === idx"
             @click="activeSlide = idx"
@@ -274,6 +286,14 @@ function buyNow() {
             </div>
           </div>
 
+          <div v-if="canPrint" class="pdp-design">
+            <button type="button" class="design-launch" @click="editing=true">
+              <Sparkles :size="17"/>
+              <span>{{custom?'修改定制':'个性化定制'}}<small>{{custom?designLabel(custom):'姓名 · 入学年份 · 字体与印色'}}</small></span>
+              <ChevronRight :size="17"/>
+            </button>
+            <button type="button" class="clear-design" v-if="custom" @click="saveDesign(null)">恢复标准款</button>
+          </div>
           <p class="pdp-desc">{{ p.description }}</p>
 
           <!-- Highlighted Typography / Craft / Pickup Specs -->
@@ -323,12 +343,13 @@ function buyNow() {
                 <button
                   class="secondary pdp-add-bag"
                   :disabled="busy"
-                  @click="add(p, quantity, true)"
+                  @click="add(product, quantity, true)"
                 >
                   <ShoppingBag :size="17" />加入购物袋
                 </button>
                 <button
                   class="ghost-btn pdp-fav-toggle"
+                  :aria-label="liked(p) ? '取消收藏' : '收藏商品'"
                   :aria-pressed="liked(p)"
                   :disabled="busy"
                   @click="heart(p)"
@@ -353,6 +374,7 @@ function buyNow() {
       </div>
     </section>
 
+    <DesignStudio v-if="editing" :item="p" :initial="custom" @apply="saveDesign" @close="editing=false"/>
     <!-- Lower Editorial Detail Sections -->
     <section class="pdp-details-wrap">
       <div class="pdp-info-row">
@@ -369,7 +391,7 @@ function buyNow() {
         <h2>购前须知</h2>
         <div class="pdp-stats">
           <div class="pdp-stat-box">
-            <strong>18 款</strong>
+            <strong>26 款</strong>
             <span>东秦印象全系列原创概念文创</span>
           </div>
           <div class="pdp-stat-box">
@@ -392,7 +414,7 @@ function buyNow() {
     <section v-if="related.length" class="gallery-section" aria-label="更多推荐">
       <div class="chapter-head">
         <div class="chapter-copy">
-          <span class="eyebrow">MORE FROM DONGQIN</span>
+          <span class="eyebrow">MORE FROM NEUQ</span>
           <h2>你可能还喜欢</h2>
         </div>
         <button class="link chapter-more" @click="navigate('catalog')">查看全部</button>
@@ -464,8 +486,9 @@ function buyNow() {
 
         <div class="lightbox-canvas" @click="zoomed = !zoomed">
           <div class="lightbox-media" :class="['stage-' + currentSlide.kind, { zoomed }]">
+            <DesignPreview v-if="currentSlide.kind==='preview'" :item="p" :design="custom"/>
             <img
-              v-if="currentSlide.kind === 'scene'"
+              v-else-if="currentSlide.kind === 'scene'"
               :src="currentSlide.src"
               :alt="currentSlide.label"
               class="pdp-scene-img"

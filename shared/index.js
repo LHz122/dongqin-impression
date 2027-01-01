@@ -2,6 +2,27 @@ export const categories = ['服饰箱包','生活日用','文具纸品','纪念�
 export const statuses = ['待付款','待备货','待自提','已完成','已取消']
 export const paymentWindow = 30 * 60 * 1000
 export const pickup = '东秦印象 · 校园文创自提点'
+export const customProducts = [1,3,7]
+export const inkColors = {
+  navy: { name: '深海蓝', color: '#112f57' },
+  gold: { name: '琥珀金', color: '#a57429' },
+  red: { name: '砖红', color: '#963b32' }
+}
+export const printFonts = { sans: '简约黑体', serif: '手写行楷' }
+export function designProblem(d) {
+  if (!d || typeof d.name !== 'string' || !/^[\p{L}0-9 ·-]{1,10}$/u.test(d.name.trim()) || !/[\p{L}0-9]/u.test(d.name))
+    return '请填写 1–10 个字，可用中英文、数字、空格、间隔号或短横线'
+  if (typeof d.year !== 'string' || !/^(19|20)\d{2}$/.test(d.year)) return '请填写四位入学年份'
+  if (typeof d.ink !== 'string' || !Object.hasOwn(inkColors,d.ink) ||
+      typeof d.font !== 'string' || !Object.hasOwn(printFonts,d.font)) return '请选择字体和印色'
+  return ''
+}
+export function designKey(d) {
+  return d ? JSON.stringify([d.name.trim(),d.year,d.font,d.ink]) : ''
+}
+export function designLabel(d) {
+  return d ? [d.name, d.year+' 级', printFonts[d.font], inkColors[d.ink].name].join(' · ') : ''
+}
 export const catalog = [
   ['山海相伴帆布袋',0,3900,46,'原色棉帆布搭配藏蓝提带，线描钟楼与海浪。约 36 × 40 cm，可放下 A4 课本。'],
   ['海风系列陶瓷杯',1,3500,58,'海浪与白鸥环绕杯身，深蓝杯沿呼应海岸线。白瓷材质，容量约 350 mL。'],
@@ -20,7 +41,15 @@ export const catalog = [
   ['校园线描帆布笔袋',2,2500,65,'原色棉帆布配藏蓝拉链，印有校园建筑线稿。约 20 × 8 cm，可放下直尺和常用文具。'],
   ['海鸥校园卡套',1,1800,89,'配可拆卸挂绳的雾蓝色卡套，背面透明卡窗，适合校园卡与公交卡。'],
   ['山海拾趣手账贴纸',3,1200,150,'钟楼、白帆、海鸥和贝壳等 8 枚水彩模切贴纸。适合手账、明信片与礼品包装。'],
-  ['NEUQ 学院针织围巾',0,7900,35,'藏蓝与米白拼色条纹，围巾一端绣有 NEUQ 和钟楼。约 168 × 24 cm，含流苏。']
+  ['NEUQ 学院针织围巾',0,7900,35,'藏蓝与米白拼色条纹，围巾一端绣有 NEUQ 和钟楼。约 168 × 24 cm，含流苏。'],
+  ['毕业小海鸥 · 学位服版',3,3900,66,'戴学位帽、抱毕业证书的小海鸥，围着藏蓝围巾配金色挂环。高约 10 cm，毕业季限定款。'],
+  ['东秦打卡护照本',2,2500,120,'藏蓝硬壳封面烫金钟楼与海浪，内含钟楼、图书馆、海岸等 12 处打卡盖章页。约 10 × 14 cm，配弹力束带。'],
+  ['NEUQ 电脑内胆包',0,8900,40,'藏蓝帆布面料，海浪与 NEUQ 米白刺绣，内衬加厚防震。适配 13–14 英寸笔记本电脑。'],
+  ['东秦印象礼盒',3,15900,25,'钟楼烫金笔记本、星夜金边签字笔、流苏金属书签与山海明信片组合，藏蓝礼盒配米色内衬。'],
+  ['海浪折叠晴雨伞',1,4900,55,'藏蓝伞面内侧印海浪与钟楼，黑胶防晒涂层，木质弯柄。展开直径约 98 cm，三折便携。'],
+  ['海风香薰蜡烛',1,4500,48,'海盐与雪松香调，雾蓝玻璃罐身印海鸥与海浪，配竹木盖。净含量约 180 g，燃烧约 35 小时。'],
+  ['渤海蓝钢笔墨水',2,3800,70,'深海蓝钢笔墨水，流动顺畅不洇纸，与星夜金边签字笔成套。玻璃瓶装，容量约 30 mL。'],
+  ['钟楼雪景水晶球',3,5900,38,'红砖钟楼与海浪藏进玻璃球，轻摇飘雪，海浪造型藏蓝底座。直径约 8 cm，高约 10 cm。']
 ]
 // 第一批样图编号为 0–8，9 起一直留给用户上传，后续样图使用负数。
 export const uploadStart=9
